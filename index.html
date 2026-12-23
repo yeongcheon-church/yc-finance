@@ -24,7 +24,7 @@ p{padding:24px;line-height:1.6;text-align:center}
 <body>
 <script>
 // 처음 한 번: 「재정현황 웹」 배포 주소(…/exec)를 따옴표 안에 넣습니다.
-const APP_URL = '';
+const APP_URL = 'https://script.google.com/macros/s/AKfycbyEYxTujUP5WaBEo-cTdUMU2jBOHcv7r4UN1jLP2P8gwMzPmfFQEgG9ZSXekvEdx_hCBg/exec';
 if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(APP_URL)) {
   const f = document.createElement('iframe');
   f.src = APP_URL; f.title = '재정현황';
