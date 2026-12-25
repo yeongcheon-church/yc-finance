@@ -43,8 +43,9 @@ function push() {
   const $ = id => document.getElementById(id);
   let reply = null, ap = false;                          // reply: 로그인한 재정현황 화면
   const bar = (msg, button) => { $('bell').hidden = !msg; $('bellmsg').textContent = msg; $('bellbtn').hidden = !button; };
-  async function register() {
+  async function register(asked) {
     try {
+      if (asked) bar('알림을 켜는 중…');
       const base = 'https://www.gstatic.com/firebasejs/13.5.1/';
       const [{ initializeApp, getApps }, m] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-messaging.js')]);
       const app = getApps()[0] || initializeApp(PUSH.firebase);
@@ -52,14 +53,15 @@ function push() {
       await navigator.serviceWorker.ready;
       const device = await m.getToken(m.getMessaging(app), { vapidKey: PUSH.vapidKey, serviceWorkerRegistration: sw });
       reply.source.postMessage({ type: 'yc-push', device }, reply.origin);
-      bar('');
+      bar(asked ? '✓ 이 휴대폰의 알림이 켜졌습니다.' : '');
+      if (asked) setTimeout(() => bar(''), 5000);
     } catch (e) {
       console.warn(e);
-      if (ap) bar('알림을 켜지 못했습니다. 잠시 뒤 다시 눌러 주세요.', true);
+      if (ap) bar('알림을 켜지 못했습니다. (' + String(e && (e.code || e.message) || e).slice(0, 80) + ')', true);
     }
   }
-  function show() {
-    if (Notification.permission === 'granted') { bar(''); register(); }          // 승인 권한이 없으면 서버가 이 휴대폰을 뺌
+  function show(asked) {
+    if (Notification.permission === 'granted') { bar(''); register(asked); }          // 승인 권한이 없으면 서버가 이 휴대폰을 뺌
     else if (!ap) bar('');
     else if (Notification.permission === 'denied') bar('알림이 막혀 있습니다. 휴대폰 설정에서 알림을 허용해 주세요.');
     else bar('새 간편지출이 들어오면 알려 드립니다.', true);
@@ -73,7 +75,13 @@ function push() {
     ap = !!e.data.ap;
     show();
   });
-  $('bellbtn').onclick = async () => { await Notification.requestPermission(); if (reply) show(); };
+  $('bellbtn').onclick = async () => {
+    bar('허용할지 묻는 중…');
+    let p = 'default';
+    try { p = await Notification.requestPermission(); } catch (e) { console.warn(e); }
+    if (p === 'default') bar('허용 창이 뜨지 않았습니다. 크롬에서 이 주소를 열고 주소창 왼쪽 아이콘 → 권한 → 알림을 허용해 주세요.', true);
+    else if (reply) show(true);
+  };
 }
 
 // 처음 한 번: 「재정현황 웹」 배포 주소(…/exec)를 따옴표 안에 넣습니다.
