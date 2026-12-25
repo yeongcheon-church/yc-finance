@@ -45,7 +45,7 @@ function push() {
   const bar = (msg, button) => { $('bell').hidden = !msg; $('bellmsg').textContent = msg; $('bellbtn').hidden = !button; };
   async function register(asked) {
     try {
-      if (asked) bar('알림을 켜는 중…');
+      if (asked || ap) bar('알림을 켜는 중…');
       const base = 'https://www.gstatic.com/firebasejs/13.5.1/';
       const [{ initializeApp, getApps }, m] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-messaging.js')]);
       const app = getApps()[0] || initializeApp(PUSH.firebase);
@@ -53,8 +53,8 @@ function push() {
       await navigator.serviceWorker.ready;
       const device = await m.getToken(m.getMessaging(app), { vapidKey: PUSH.vapidKey, serviceWorkerRegistration: sw });
       reply.source.postMessage({ type: 'yc-push', device }, reply.origin);
-      bar(asked ? '✓ 이 휴대폰의 알림이 켜졌습니다.' : '');
-      if (asked) setTimeout(() => bar(''), 5000);
+      bar(ap ? '✓ 이 휴대폰의 알림이 켜졌습니다.' : '');
+      if (ap) setTimeout(() => bar(''), 5000);
     } catch (e) {
       console.warn(e);
       if (ap) bar('알림을 켜지 못했습니다. (' + String(e && (e.code || e.message) || e).slice(0, 80) + ')', true);
