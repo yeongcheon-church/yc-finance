@@ -78,8 +78,16 @@ function push() {
   $('bellbtn').onclick = async () => {
     bar('허용할지 묻는 중…');
     let p = 'default';
-    try { p = await Notification.requestPermission(); } catch (e) { console.warn(e); }
-    if (p === 'default') bar('허용 창이 뜨지 않았습니다. 크롬에서 이 주소를 열고 주소창 왼쪽 아이콘 → 권한 → 알림을 허용해 주세요.', true);
+    // 허용 창이 숨겨지면 대답이 영영 오지 않으므로, 설정에서 허용했는지도 함께 보고 15초 뒤에는 안내한다
+    let timer;
+    try {
+      p = await Promise.race([Notification.requestPermission(), new Promise(ok => {
+        let n = 0;
+        timer = setInterval(() => { if (Notification.permission !== 'default' || ++n >= 15) ok(Notification.permission); }, 1000);
+      })]);
+    } catch (e) { console.warn(e); }
+    clearInterval(timer);
+    if (p === 'default') bar('허용 창이 뜨지 않았습니다. (' + (matchMedia('(display-mode: standalone)').matches ? '홈 화면 앱' : '브라우저') + ') 다시 누르거나 안내받은 설정을 확인해 주세요.', true);
     else if (reply) show(true);
   };
 }
